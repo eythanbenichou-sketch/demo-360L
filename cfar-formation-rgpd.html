@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFAR · RGPD : protéger les données de vos patients</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#26336A; --navy-2:#1B2550; --coral:#F95D3E; --teal:#06CDC2; --teal-d:#049E96;
+    --lav:#C1CAFA; --lav-l:#E8ECFC; --bg:#F6F7FC; --ink:#1B2240; --muted:#5D6685; --ok:#0E9F6E; --ko:#E04A2C;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Nunito","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer}
+  .app{max-width:980px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+
+  /* Header */
+  .top{display:flex;align-items:center;gap:14px;padding:14px 22px;background:#fff;border-bottom:1px solid #E3E6F2;position:sticky;top:0;z-index:5}
+  .top img{width:38px;height:auto}
+  .top .t{font-weight:800;font-size:15px;color:var(--navy);line-height:1.2}
+  .top .t small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+  .steps{margin-left:auto;display:flex;gap:6px}
+  .steps i{width:28px;height:6px;border-radius:3px;background:#E3E6F2;transition:background .4s}
+  .steps i.on{background:var(--teal)}
+  .steps i.done{background:var(--navy)}
+
+  main{flex:1;padding:28px 22px 32px}
+  .screen{display:none;animation:in .45s ease}
+  .screen.active{display:block}
+  @keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .kicker{font-size:12px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--coral)}
+  h1{font-size:34px;line-height:1.15;margin:8px 0 12px;color:var(--navy);font-weight:900}
+  h2{font-size:26px;line-height:1.2;margin:6px 0 8px;color:var(--navy);font-weight:900}
+  .lead{color:var(--muted);font-size:16px;max-width:640px;margin:0 0 22px}
+
+  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:13px 24px;font-weight:800;font-size:15px;background:var(--navy);color:#fff;transition:transform .2s,box-shadow .2s,background .2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(38,51,106,.25)}
+  .btn.coral{background:var(--coral)}
+  .btn.ghost{background:#fff;color:var(--navy);border:2px solid #D8DCEE}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:26px;gap:12px}
+  .hint{font-size:13px;color:var(--muted);font-weight:600}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,var(--navy-2),var(--navy) 60%,#34418A);border-radius:24px;color:#fff;padding:34px;display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:center;position:relative;overflow:hidden}
+  .hero h1{color:#fff;font-size:38px}
+  .hero h1 span{color:var(--teal)}
+  .hero p{color:rgba(255,255,255,.82);margin:0 0 20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+  .chips span{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+  .shield{width:100%;max-width:240px;justify-self:center}
+  .shield .pulse{transform-origin:120px 120px;animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.12);opacity:.15}}
+  .shield .check{stroke-dasharray:120;stroke-dashoffset:120;animation:draw 1.2s .4s ease forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .plan{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  .plan div{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(38,51,106,.06)}
+  .plan b{display:block;color:var(--coral);font-size:13px;font-weight:900}
+  .plan span{font-weight:800;color:var(--navy);font-size:15px;line-height:1.3;display:block;margin-top:4px}
+
+  /* Chapitre 1 : tri */
+  .sort{display:grid;gap:12px}
+  .item{background:#fff;border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;box-shadow:0 4px 14px rgba(38,51,106,.06);border:2px solid transparent;transition:border-color .3s}
+  .item .q{font-weight:700}
+  .item .choices{display:flex;gap:8px}
+  .item .choices button{border:2px solid #D8DCEE;background:#fff;border-radius:12px;padding:8px 14px;font-weight:800;color:var(--navy);transition:all .2s}
+  .item .choices button:hover{border-color:var(--navy)}
+  .item .fb{grid-column:1/-1;font-size:14px;color:var(--muted);display:none;padding-top:4px;border-top:1px dashed #E3E6F2}
+  .item.ok{border-color:var(--ok)} .item.ko{border-color:var(--ko)}
+  .item.ok .fb,.item.ko .fb{display:block}
+  .item .fb b{color:var(--ink)}
+  .item.answered .choices button{pointer-events:none}
+  .item .choices button.picked.good{background:var(--ok);border-color:var(--ok);color:#fff}
+  .item .choices button.picked.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+  .counter{font-weight:800;color:var(--navy)}
+
+  /* Chapitre 2 : flashcards */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{perspective:900px;height:200px;cursor:pointer}
+  .card .in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+  .card.flip .in{transform:rotateY(180deg)}
+  .card .f,.card .b{position:absolute;inset:0;border-radius:18px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+  .card .f{background:#fff;box-shadow:0 6px 18px rgba(38,51,106,.08);border:2px solid var(--lav-l)}
+  .card .b{background:var(--navy);color:#fff;transform:rotateY(180deg)}
+  .card .tag{font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
+  .card .f .tag{color:var(--coral)} .card .b .tag{color:var(--teal)}
+  .card .f p{margin:0;font-weight:800;font-size:16px;color:var(--navy);line-height:1.35}
+  .card .b p{margin:0;font-weight:700;font-size:15px;line-height:1.4}
+  .card .turn{font-size:12px;font-weight:700;color:var(--muted)}
+  .card .b .turn{color:rgba(255,255,255,.6)}
+  .card:hover .f{border-color:var(--lav)}
+
+  /* Chapitre 3 : scénario */
+  .scene{display:grid;grid-template-columns:240px 1fr;gap:20px}
+  .clock{background:var(--navy);color:#fff;border-radius:20px;padding:20px;position:sticky;top:90px;align-self:start}
+  .clock .h{font-size:44px;font-weight:900;line-height:1;color:var(--teal)}
+  .clock .l{font-size:13px;color:rgba(255,255,255,.7);font-weight:700;margin-top:4px}
+  .clock .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:16px;overflow:hidden}
+  .clock .bar i{display:block;height:100%;width:0;background:var(--coral);transition:width .8s}
+  .clock ul{list-style:none;padding:0;margin:16px 0 0;font-size:13px;display:grid;gap:8px}
+  .clock li{opacity:.45;font-weight:700}
+  .clock li.done{opacity:1}
+  .clock li.done::before{content:"✓ ";color:var(--teal)}
+  .story{background:#fff;border-radius:20px;padding:22px;box-shadow:0 6px 18px rgba(38,51,106,.06)}
+  .story .sit{background:var(--lav-l);border-radius:14px;padding:14px 16px;font-weight:700;color:var(--navy);margin-bottom:14px}
+  .opts{display:grid;gap:10px}
+  .opt{text-align:left;border:2px solid #D8DCEE;background:#fff;border-radius:14px;padding:13px 16px;font-weight:700;font-size:15px;color:var(--ink);transition:all .2s}
+  .opt:hover{border-color:var(--navy);transform:translateX(3px)}
+  .opt.good{border-color:var(--ok);background:#E9F8F2}
+  .opt.bad{border-color:var(--ko);background:#FDEDE9}
+  .opts.locked .opt{pointer-events:none}
+  .feedback{display:none;margin-top:14px;border-radius:14px;padding:14px 16px;font-size:15px}
+  .feedback.show{display:block;animation:in .35s ease}
+  .feedback.good{background:#E9F8F2;color:#0B6B4B}
+  .feedback.bad{background:#FDEDE9;color:#9A2E18}
+  .feedback b{display:block;margin-bottom:2px}
+
+  /* Quiz */
+  .qbox{background:#fff;border-radius:20px;padding:24px;box-shadow:0 6px 18px rgba(38,51,106,.06)}
+  .qnum{font-weight:900;color:var(--coral);font-size:13px;letter-spacing:1.5px;text-transform:uppercase}
+  .qtitle{font-size:20px;font-weight:800;color:var(--navy);margin:6px 0 16px;line-height:1.35}
+  .dots{display:flex;gap:6px;margin-bottom:14px}
+  .dots i{width:10px;height:10px;border-radius:50%;background:#E3E6F2}
+  .dots i.ok{background:var(--ok)} .dots i.ko{background:var(--ko)} .dots i.cur{background:var(--navy)}
+
+  /* Résultat */
+  .result{text-align:center;background:#fff;border-radius:24px;padding:34px 24px;box-shadow:0 6px 18px rgba(38,51,106,.06)}
+  .ring{width:150px;height:150px;margin:0 auto 10px;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;font-weight:900;color:var(--navy)}
+  .ring circle.p{transition:stroke-dashoffset 1.2s ease}
+  .keep{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;text-align:left;margin:22px 0 6px}
+  .keep div{background:var(--lav-l);border-radius:14px;padding:14px 16px;font-weight:700;color:var(--navy);font-size:15px}
+  .keep div b{color:var(--coral)}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+  .confetti i{position:absolute;top:-10px;width:9px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.8}}
+  .note{font-size:12px;color:var(--muted);margin-top:18px}
+
+  @media (max-width:760px){
+    main{padding:20px 14px 26px}
+    h1{font-size:28px} .hero h1{font-size:30px}
+    .hero{grid-template-columns:1fr;padding:24px}
+    .shield{max-width:150px;order:-1}
+    .plan{grid-template-columns:repeat(2,1fr)}
+    .cards{grid-template-columns:1fr 1fr}
+    .scene{grid-template-columns:1fr}
+    .clock{position:static}
+    .item{grid-template-columns:1fr}
+    .keep{grid-template-columns:1fr}
+    .steps i{width:16px}
+  }
+  @media (max-width:460px){ .cards{grid-template-columns:1fr} .top .t small{display:none} }
+  @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} .shield .check{stroke-dashoffset:0} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <img src="data:image/png;base64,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" alt="CFAR">
+    <div class="t">RGPD : protéger les données de vos patients<small>Collège Français des Anesthésistes-Réanimateurs</small></div>
+    <div class="steps" id="steps"><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <main>
+    <!-- 0. ACCUEIL -->
+    <section class="screen active" data-step="0">
+      <div class="hero">
+        <div>
+          <div class="kicker" style="color:var(--teal)">Formation continue · 10 minutes</div>
+          <h1>Les données de vos patients, <span>votre responsabilité.</span></h1>
+          <p>Un compte rendu envoyé sur la mauvaise messagerie, un ordinateur volé, une photo de radio sur votre téléphone : en 10 minutes, apprenez les bons réflexes pour protéger vos patients au quotidien.</p>
+          <div class="chips"><span>4 étapes</span><span>Un cas pratique</span><span>Quiz final</span></div>
+          <button class="btn coral" data-go="1">Commencer la formation →</button>
+        </div>
+        <svg class="shield" viewBox="0 0 240 240" aria-hidden="true">
+          <circle class="pulse" cx="120" cy="120" r="100" fill="#06CDC2"/>
+          <path d="M120 34 L188 60 V116 C188 158 158 190 120 206 C82 190 52 158 52 116 V60 Z" fill="#fff"/>
+          <path d="M120 50 L174 71 V117 C174 150 151 176 120 190 C89 176 66 150 66 117 V71 Z" fill="#C1CAFA"/>
+          <path class="check" d="M92 120 L113 141 L152 100" fill="none" stroke="#26336A" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="188" cy="60" r="12" fill="#F95D3E"/>
+        </svg>
+      </div>
+      <div class="plan">
+        <div><b>01</b><span>Une donnée de santé, c'est quoi ?</span></div>
+        <div><b>02</b><span>6 idées reçues à oublier</span></div>
+        <div><b>03</b><span>Cas pratique : l'ordinateur volé</span></div>
+        <div><b>04</b><span>Quiz final</span></div>
+      </div>
+    </section>
+
+    <!-- 1. DONNÉE DE SANTÉ -->
+    <section class="screen" data-step="1">
+      <div class="kicker">Étape 1 · Les bases</div>
+      <h2>Donnée de santé ou pas ?</h2>
+      <p class="lead">Les données de santé sont des données « sensibles » au sens du RGPD : elles demandent une protection renforcée, en plus du secret médical. Pour chaque situation, à vous de juger.</p>
+      <div class="sort" id="sort"></div>
+      <div class="nav">
+        <span class="counter" id="sortCount">0 / 5 réponses</span>
+        <button class="btn" id="sortNext" data-go="2" disabled>Étape suivante →</button>
+      </div>
+    </section>
+
+    <!-- 2. FLASHCARDS -->
+    <section class="screen" data-step="2">
+      <div class="kicker">Étape 2 · Les réflexes</div>
+      <h2>6 idées reçues à oublier</h2>
+      <p class="lead">Cliquez sur chaque carte pour découvrir le bon réflexe.</p>
+      <div class="cards" id="cards"></div>
+      <div class="nav">
+        <span class="counter" id="cardCount">0 / 6 cartes retournées</span>
+        <button class="btn" id="cardNext" data-go="3" disabled>Étape suivante →</button>
+      </div>
+    </section>
+
+    <!-- 3. SCÉNARIO -->
+    <section class="screen" data-step="3">
+      <div class="kicker">Étape 3 · Cas pratique</div>
+      <h2>Mardi, 7 h 45 : votre ordinateur a été volé</h2>
+      <p class="lead">En arrivant à l'hôpital, vous découvrez que la vitre de votre voiture est brisée. Votre ordinateur portable a disparu. Il contient une quarantaine de comptes rendus de consultation d'anesthésie. Le compte à rebours commence.</p>
+      <div class="scene">
+        <aside class="clock">
+          <div class="h" id="clockH">H+0</div>
+          <div class="l">sur 72 heures pour agir</div>
+          <div class="bar"><i id="clockBar"></i></div>
+          <ul id="clockList"><li>Alerter</li><li>Évaluer et notifier</li><li>Informer les patients</li></ul>
+        </aside>
+        <div class="story" id="story"></div>
+      </div>
+      <div class="nav">
+        <span class="hint" id="sceneHint">Choisissez la meilleure réaction.</span>
+        <button class="btn" id="sceneNext" disabled>Décision suivante →</button>
+      </div>
+    </section>
+
+    <!-- 4. QUIZ -->
+    <section class="screen" data-step="4">
+      <div class="kicker">Étape 4 · Quiz final</div>
+      <h2>Vérifiez vos acquis</h2>
+      <p class="lead">5 questions. 4 bonnes réponses pour valider la formation.</p>
+      <div class="qbox">
+        <div class="dots" id="dots"></div>
+        <div class="qnum" id="qnum"></div>
+        <div class="qtitle" id="qtitle"></div>
+        <div class="opts" id="qopts"></div>
+        <div class="feedback" id="qfb"></div>
+      </div>
+      <div class="nav">
+        <span class="hint">Une seule bonne réponse par question.</span>
+        <button class="btn" id="qNext" disabled>Question suivante →</button>
+      </div>
+    </section>
+
+    <!-- 5. RÉSULTAT -->
+    <section class="screen" data-step="5">
+      <div class="result">
+        <div class="kicker" id="rKicker">Résultat</div>
+        <div class="ring">
+          <svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="#E8ECFC" stroke-width="14"/><circle class="p" id="ringP" cx="75" cy="75" r="64" fill="none" stroke="#06CDC2" stroke-width="14" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/></svg>
+          <div class="val" id="rScore">0/5</div>
+        </div>
+        <h2 id="rTitle"></h2>
+        <p class="lead" id="rText" style="margin:0 auto 6px"></p>
+        <div class="keep">
+          <div><b>Données sensibles.</b> Une donnée de santé reste personnelle tant que le patient est identifiable, même pseudonymisée.</div>
+          <div><b>Bons outils.</b> Messagerie sécurisée de santé et hébergeur certifié HDS, jamais d'outils grand public.</div>
+          <div><b>72 heures.</b> Une violation à risque se notifie à la CNIL dans les 72 heures : on alerte tout de suite.</div>
+          <div><b>Droits des patients.</b> Accès, rectification, effacement… on répond dans un délai d'un mois.</div>
+        </div>
+        <div class="nav" style="justify-content:center">
+          <button class="btn ghost" id="restart">Refaire le quiz</button>
+        </div>
+        <p class="note">Module de démonstration · contenu à faire valider par le CFAR avant diffusion.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var screens=[].slice.call(document.querySelectorAll('.screen'));
+  var stepsEl=[].slice.call(document.querySelectorAll('#steps i'));
+  function go(n){
+    screens.forEach(function(s){s.classList.toggle('active',+s.dataset.step===n)});
+    stepsEl.forEach(function(e,i){e.className = i+1<n ? 'done' : (i+1===n ? 'on' : '')});
+    if(n===5) showResult();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.go)})});
+
+  /* ---------- Étape 1 ---------- */
+  var sortData=[
+    {q:"Le planning du bloc affiché en salle de pause, avec le nom des patients et leur intervention",a:true,fb:"<b>Oui, donnée de santé.</b> Associer un nom à une intervention révèle une information sur la santé du patient."},
+    {q:"Une photo de radio sur votre téléphone, où l'on voit le nom du patient",a:true,fb:"<b>Oui.</b> Dès que le patient est identifiable, l'image est une donnée de santé."},
+    {q:"Votre numéro RPPS et votre adresse professionnelle",a:false,fb:"<b>Non.</b> Ce sont des données personnelles vous concernant, mais pas des données de santé."},
+    {q:"Un tableur de recherche avec les initiales et la date de naissance des patients",a:true,fb:"<b>Oui.</b> Des données pseudonymisées restent personnelles : on peut retrouver le patient en croisant les informations."},
+    {q:"Des statistiques réellement anonymes : « 12 % des patients ont eu des nausées »",a:false,fb:"<b>Non.</b> Des données vraiment anonymisées, sans retour possible au patient, sortent du champ du RGPD."}
+  ];
+  var sortEl=document.getElementById('sort'), sortDone=0;
+  sortData.forEach(function(d){
+    var it=document.createElement('div'); it.className='item';
+    it.innerHTML='<div class="q">'+d.q+'</div><div class="choices"><button data-v="1">Oui</button><button data-v="0">Non</button></div><div class="fb">'+d.fb+'</div>';
+    it.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){
+        var good=(b.dataset.v==='1')===d.a;
+        b.classList.add('picked',good?'good':'bad');
+        it.classList.add('answered',good?'ok':'ko');
+        sortDone++; document.getElementById('sortCount').textContent=sortDone+' / 5 réponses';
+        if(sortDone===5) document.getElementById('sortNext').disabled=false;
+      });
+    });
+    sortEl.appendChild(it);
+  });
+
+  /* ---------- Étape 2 ---------- */
+  var cards=[
+    ["« Le secret médical suffit, le RGPD ne me concerne pas. »","Le RGPD s'ajoute au secret médical : je sais où sont les données et qui y accède."],
+    ["« Envoyer un compte rendu par WhatsApp, c'est sans risque. »","J'utilise une messagerie sécurisée de santé, jamais une messagerie grand public."],
+    ["« Une fuite de données, on la gère en interne. »","J'alerte le DPO tout de suite : la CNIL doit être notifiée sous 72 heures."],
+    ["« Le cloud gratuit suffit pour stocker mes dossiers. »","Pour héberger des données de santé, je choisis un hébergeur certifié HDS."],
+    ["« Un patient ne peut pas voir ce que j'ai noté sur lui. »","Il a un droit d'accès à ses données : je lui réponds sous un mois."],
+    ["« Un mot de passe sur un post-it au bloc, c'est plus rapide. »","Mon mot de passe est personnel, jamais partagé ni affiché."]
+  ];
+  var cardsEl=document.getElementById('cards'), flipped=0;
+  cards.forEach(function(c,i){
+    var el=document.createElement('div'); el.className='card'; el.tabIndex=0;
+    el.innerHTML='<div class="in"><div class="f"><span class="tag">Idée reçue '+(i+1)+'</span><p>'+c[0]+'</p><span class="turn">Cliquer pour retourner ↻</span></div><div class="b"><span class="tag">Le bon réflexe</span><p>'+c[1]+'</p><span class="turn">Cliquer pour revenir</span></div></div>';
+    function flip(){
+      if(!el.dataset.seen){el.dataset.seen=1;flipped++;document.getElementById('cardCount').textContent=flipped+' / 6 cartes retournées';if(flipped===6)document.getElementById('cardNext').disabled=false;}
+      el.classList.toggle('flip');
+    }
+    el.addEventListener('click',flip);
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}});
+    cardsEl.appendChild(el);
+  });
+
+  /* ---------- Étape 3 ---------- */
+  var scene=[
+    {h:"H+0",w:5,sit:"Votre premier réflexe ?",opts:[
+      ["J'attends de voir si la police retrouve l'ordinateur avant de prévenir qui que ce soit.",false,"Attendre fait perdre un temps précieux : le délai de 72 heures court dès que vous avez connaissance de la violation."],
+      ["Je préviens immédiatement le DPO ou le responsable de mon établissement, et je porte plainte.",true,"C'est le bon réflexe. Le DPO coordonne la suite, et la plainte documente le vol."],
+      ["Pas d'inquiétude : l'ordinateur a un mot de passe Windows.",false,"Un mot de passe de session ne protège pas les fichiers si le disque n'est pas chiffré."]]},
+    {h:"H+6",w:45,sit:"Le DPO vous apprend que le disque n'était pas chiffré. Une quarantaine de comptes rendus sont lisibles. Que faire ?",opts:[
+      ["On attend d'avoir toutes les informations avant de contacter la CNIL.",false,"La notification doit partir dans les 72 heures, quitte à la compléter ensuite."],
+      ["On notifie la CNIL avant 72 heures, même si toutes les informations ne sont pas encore connues.",true,"Exact. La notification initiale peut être complétée plus tard."],
+      ["On ne dit rien : 40 dossiers, c'est peu.",false,"Le nombre ne change pas l'obligation : des données de santé lisibles présentent un risque pour les patients."]]},
+    {h:"H+48",w:80,sit:"Le risque pour les patients est jugé élevé. Les concernant ?",opts:[
+      ["On ne les prévient pas, pour ne pas les inquiéter.",false,"Quand le risque est élevé, les personnes concernées doivent être informées."],
+      ["On les informe en termes clairs, avec les mesures prises et un contact pour leurs questions.",true,"C'est la bonne pratique : transparence, mesures prises et interlocuteur identifié."],
+      ["On publie un message général sur le site du service.",false,"Une information générale ne suffit pas quand on peut contacter directement chaque patient concerné."]]}
+  ];
+  var sIdx=0, storyEl=document.getElementById('story'), sNext=document.getElementById('sceneNext');
+  function renderScene(){
+    var s=scene[sIdx];
+    document.getElementById('clockH').textContent=s.h;
+    document.getElementById('clockBar').style.width=s.w+'%';
+    storyEl.innerHTML='<div class="sit">'+s.sit+'</div><div class="opts"></div><div class="feedback"></div>';
+    var opts=storyEl.querySelector('.opts'), fb=storyEl.querySelector('.feedback');
+    s.opts.forEach(function(o){
+      var b=document.createElement('button'); b.className='opt'; b.textContent=o[0];
+      b.addEventListener('click',function(){
+        b.classList.add(o[1]?'good':'bad');
+        fb.className='feedback show '+(o[1]?'good':'bad');
+        fb.innerHTML='<b>'+(o[1]?'Bonne décision':'Pas tout à fait')+'</b>'+o[2];
+        if(o[1]){
+          opts.classList.add('locked');
+          document.querySelectorAll('#clockList li')[sIdx].classList.add('done');
+          sNext.disabled=false;
+          sNext.textContent= sIdx===scene.length-1 ? 'Passer au quiz →' : 'Décision suivante →';
+          document.getElementById('sceneHint').textContent= sIdx===scene.length-1 ? 'Incident géré dans les délais.' : 'Bien joué, on continue.';
+        }
+      });
+      opts.appendChild(b);
+    });
+  }
+  sNext.addEventListener('click',function(){
+    sNext.disabled=true;
+    if(sIdx<scene.length-1){sIdx++;renderScene();document.getElementById('sceneHint').textContent='Choisissez la meilleure réaction.';}
+    else{document.getElementById('clockBar').style.width='100%';go(4);}
+  });
+  renderScene();
+
+  /* ---------- Étape 4 ---------- */
+  var quiz=[
+    {q:"Dans quel délai faut-il notifier à la CNIL une violation de données présentant un risque ?",o:["24 heures","72 heures","1 mois","Aucune notification n'est obligatoire"],a:1,e:"72 heures après en avoir pris connaissance, même si la notification est complétée ensuite."},
+    {q:"Un patient vous demande une copie de ses données. Vous avez :",o:["8 jours","1 mois","6 mois","Aucune obligation de répondre"],a:1,e:"Un mois, prolongeable dans certains cas complexes, en l'informant."},
+    {q:"Un fichier de recherche avec les initiales et la date de naissance des patients contient :",o:["Des données anonymes, hors RGPD","Des données personnelles, car pseudonymisées","Des données publiques","Rien de sensible"],a:1,e:"Des données pseudonymisées restent personnelles : le patient reste identifiable."},
+    {q:"Pour transmettre un compte rendu à un confrère, vous utilisez :",o:["WhatsApp","Votre messagerie personnelle","Une messagerie sécurisée de santé","Une clé USB non chiffrée"],a:2,e:"Une messagerie sécurisée de santé est conçue pour ces échanges."},
+    {q:"Votre ordinateur volé était chiffré. Que faut-il faire ?",o:["Rien du tout","Documenter l'incident dans le registre interne des violations","Prévenir tous les patients du service","Racheter le même modèle"],a:1,e:"Toute violation se documente, même quand le chiffrement réduit fortement le risque."}
+  ];
+  var qi=0, score=0, results=[], qNext=document.getElementById('qNext');
+  function renderQ(){
+    var q=quiz[qi];
+    document.getElementById('qnum').textContent='Question '+(qi+1)+' sur '+quiz.length;
+    document.getElementById('qtitle').textContent=q.q;
+    var dots=document.getElementById('dots'); dots.innerHTML='';
+    quiz.forEach(function(_,i){var d=document.createElement('i');d.className=i<qi?(results[i]?'ok':'ko'):(i===qi?'cur':'');dots.appendChild(d);});
+    var opts=document.getElementById('qopts'); opts.className='opts'; opts.innerHTML='';
+    var fb=document.getElementById('qfb'); fb.className='feedback';
+    q.o.forEach(function(t,i){
+      var b=document.createElement('button'); b.className='opt'; b.textContent=t;
+      b.addEventListener('click',function(){
+        var good=i===q.a; results[qi]=good; if(good)score++;
+        b.classList.add(good?'good':'bad');
+        if(!good) opts.children[q.a].classList.add('good');
+        opts.classList.add('locked');
+        fb.className='feedback show '+(good?'good':'bad');
+        fb.innerHTML='<b>'+(good?'Bonne réponse':'Pas tout à fait')+'</b>'+q.e;
+        qNext.disabled=false;
+        qNext.textContent= qi===quiz.length-1 ? 'Voir mon résultat →' : 'Question suivante →';
+      });
+      opts.appendChild(b);
+    });
+  }
+  qNext.addEventListener('click',function(){
+    qNext.disabled=true;
+    if(qi<quiz.length-1){qi++;renderQ();} else go(5);
+  });
+  renderQ();
+
+  /* ---------- Résultat ---------- */
+  function showResult(){
+    var pass=score>=4;
+    document.getElementById('rScore').textContent=score+'/5';
+    setTimeout(function(){document.getElementById('ringP').style.strokeDashoffset=402-402*score/5;},150);
+    document.getElementById('ringP').setAttribute('stroke',pass?'#06CDC2':'#F95D3E');
+    document.getElementById('rKicker').textContent=pass?'Formation validée':'Presque !';
+    document.getElementById('rTitle').textContent=pass?'Bravo, vous avez les bons réflexes':'Encore un petit effort';
+    document.getElementById('rText').textContent=pass?'Vous savez reconnaître une donnée de santé, choisir les bons outils et réagir à une fuite de données. Voici l\'essentiel à garder en tête.':'Il faut 4 bonnes réponses sur 5 pour valider. Relisez l\'essentiel ci-dessous, puis retentez le quiz.';
+    if(pass && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti();
+  }
+  function confetti(){
+    var c=document.createElement('div'); c.className='confetti';
+    var cols=['#06CDC2','#F95D3E','#C1CAFA','#26336A'];
+    for(var i=0;i<70;i++){var p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%4];p.style.animationDelay=Math.random()*.8+'s';p.style.animationDuration=(2+Math.random()*1.5)+'s';c.appendChild(p);}
+    document.body.appendChild(c); setTimeout(function(){c.remove()},4200);
+  }
+  document.getElementById('restart').addEventListener('click',function(){
+    qi=0;score=0;results=[];renderQ();go(4);
+  });
+
+  go(0);
+})();
+</script>
+</body>
+</html>
